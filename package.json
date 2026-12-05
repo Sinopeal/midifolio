@@ -1,0 +1,10 @@
+{
+  "name": "midifolio",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node tools/serve.mjs . 5180",
+    "build": "node tools/build-single.mjs"
+  }
+}

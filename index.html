@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Midifolio — MIDI Music Theory Workbench</title>
+<link rel="stylesheet" href="styles/tokens.css" />
+<link rel="stylesheet" href="styles/layout.css" />
+<link rel="stylesheet" href="styles/components.css" />
+</head>
+<body>
+<div class="bg-image-layer" id="bgImageLayer" aria-hidden="true"></div>
+
+<div class="bp-bg" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="none">
+    <path d="M 0 556 A 556 556 0 0 1 556 0 M 556 0 A 344 344 0 0 1 900 344 M 900 344 A 212 212 0 0 1 688 556"
+          fill="none" stroke="var(--bp-stroke)" stroke-width="1.2"/>
+    <circle cx="800" cy="450" r="320" fill="none" stroke="var(--bp-stroke)" stroke-width="1"/>
+  </svg>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-title">Midifolio</span>
+    <span class="brand-sub" id="topFileBadge">Passacaglia</span>
+  </div>
+  <div class="controls">
+    <button id="playBtn" class="primary">▶ Play</button>
+    <div class="zoom-group">
+      <span id="speedLbl">Speed</span>
+      <select id="speedSelect" class="theme-select" title="Playback Speed">
+        <option value="0.5">0.5×</option>
+        <option value="0.75" selected>0.75×</option>
+        <option value="1">1.0×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+      </select>
+    </div>
+    <select id="soundSelect" class="theme-select" title="Sound">
+      <option value="grand-piano" selected>Grand Piano</option>
+      <option value="harpsichord">Harpsichord</option>
+      <option value="electric-piano">Electric Piano</option>
+    </select>
+    <button id="exampleBtn">Sample · Passacaglia</button>
+    <button id="openBtn">Open .mid…</button>
+    <input type="file" id="fileInput" accept=".mid,.midi,audio/midi" hidden />
+    <div class="zoom-group">
+      <select id="themeSelect" class="theme-select"></select>
+      <button class="mini" id="themeStudioBtn">Theme</button>
+      <button class="mini" id="resetLayoutBtn">↺ Reset</button>
+      <button class="mini" id="langBtn">EN / 中</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT COLUMN: Hero Bar + Track + BPM + Time Sig + Harmonic Tension Curve -->
+  <section class="col-left">
+    <div class="panel-box" data-panel-id="mod-hero">
+      <div class="hero-num-row"><div class="hero-bar" id="heroBar">01</div></div>
+      <div class="hero-total" id="heroTotal">/ 01</div>
+      <div class="track-name" id="metaFile">—</div>
+      <div class="track-sub-row">
+        <span id="metaSub">—</span>
+        <span id="metaSR">22,050 Hz 32-bit</span>
+      </div>
+      <canvas id="spec"></canvas>
+    </div>
+
+    <div class="panel-box" data-panel-id="mod-bpm">
+      <div class="sec-head">
+        <span class="sec-title" id="bpmTitle">Tempo (BPM)</span>
+        <span class="sec-meta" id="bpmMeta">♩ = 88</span>
+      </div>
+      <div class="bpm-row">
+        <div class="bpm-val" id="bpmVal">—</div>
+        <canvas id="bpmMeter"></canvas>
+      </div>
+    </div>
+
+    <div class="panel-box" data-panel-id="mod-ts">
+      <div class="sec-head">
+        <span class="sec-title" id="tsTitle">Time Signature</span>
+        <span class="sec-meta" id="tsMeta">Beat 1/4</span>
+      </div>
+      <div class="ts-row">
+        <div class="ts-frac"><span id="tsNum">4</span><span class="sep"></span><span id="tsDen">4</span></div>
+        <canvas id="beatRing"></canvas>
+      </div>
+    </div>
+
+    <div class="panel-box fifths-box" data-panel-id="mod-fifths">
+      <div class="sec-head">
+        <span class="sec-title" id="fifthsTitle">Circle of Fifths</span>
+        <span class="sec-meta" id="fifthsMeta">—</span>
+      </div>
+      <svg id="fifths" viewBox="0 0 260 220" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </section>
+
+  <div class="col-splitter" data-split="0"></div>
+
+  <!-- CENTER STAGE: Piano Roll (with Fit) + Waveform + Grand Staff + Piano Keyboard & Chords -->
+  <section class="col-mid">
+    <div class="roll-wrap" data-panel-id="center-roll">
+      <div class="sec-head" style="margin-bottom:2px;">
+        <span class="sec-title" id="rollTitle">Piano Roll</span>
+        <span style="display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:6px;">
+          <span id="zoomLabel" style="font-family:var(--mono);font-size:10px;color:var(--dim);">1.0×</span>
+          <button class="mini" id="zoomFit" style="padding:2px 7px;font-size:10px;">Fit</button>
+        </span>
+      </div>
+      <canvas id="roll"></canvas>
+    </div>
+
+    <div class="wave-row" data-panel-id="center-wave">
+      <div class="wave-wrap"><canvas id="wave"></canvas></div>
+      <div class="time-readout">
+        <span class="time-cur" id="timeCur">0:00</span>
+        <span class="time-tot" id="timeTot">/ 0:00</span>
+      </div>
+    </div>
+
+    <div class="staff-wrap" data-panel-id="center-staff">
+      <div class="sec-head" style="margin-bottom:2px;">
+        <span class="sec-title" id="staffTitle">Grand Staff</span>
+        <span class="sec-meta" id="staffMeta">2.5 bars</span>
+      </div>
+      <canvas id="staff"></canvas>
+    </div>
+
+    <div class="piano-wrap" data-panel-id="center-piano">
+      <div class="piano" id="keyboard"></div>
+      <div class="chord-strip"><canvas id="chords"></canvas></div>
+    </div>
+  </section>
+
+  <div class="col-splitter" data-split="1"></div>
+
+  <!-- RIGHT COLUMN: Circle of Fifths + Key + Chord + Melody + Expression & Tracks -->
+  <section class="col-right">
+    <div class="panel-box tension-box" data-panel-id="mod-tension">
+      <div class="sec-head">
+        <span class="sec-title" id="tensionTitle">Harmonic Tension</span>
+        <span class="sec-meta" id="tensionMeta">0% · Stable</span>
+      </div>
+      <canvas id="tensionCv" style="width:100%;flex:1;min-height:66px;display:block;margin-top:4px;"></canvas>
+    </div>
+
+    <div class="panel-box" data-panel-id="mod-key">
+      <div class="sec-head">
+        <span class="sec-title" id="keyTitle">Key</span>
+        <span class="sec-meta" id="keySigBadge">♮0</span>
+      </div>
+      <div class="key-main">
+        <div class="key-name" id="keyVal">—</div>
+        <div class="key-alt" id="keyAlt">—</div>
+      </div>
+    </div>
+
+    <div class="panel-box" data-panel-id="mod-chord">
+      <div class="sec-head">
+        <span class="sec-title" id="chordTitle">Chord</span>
+        <span class="sec-meta" id="romanVal">—</span>
+      </div>
+      <div class="chord-main"><div class="chord-name" id="chordVal">—</div></div>
+      <div class="chord-dots" id="chordDots"></div>
+    </div>
+
+    <div class="panel-box melody-box" data-panel-id="mod-melody">
+      <div class="sec-head">
+        <span class="sec-title" id="melodyTitle">Melody Contour</span>
+        <span class="sec-meta" id="melMotion">—</span>
+      </div>
+      <div class="mel-head-row">
+        <div class="mel-interval" id="intervalVal">—</div>
+        <div class="mel-sub" id="melPair">—</div>
+      </div>
+      <canvas id="contour"></canvas>
+      <div class="mel-foot">
+        <span id="melDeg">—</span>
+        <span id="melFunc">—</span>
+      </div>
+    </div>
+
+    <div class="panel-box expr-box" data-panel-id="mod-expr">
+      <div class="sec-head">
+        <span class="sec-title" id="exprTitle">Expression & Tracks</span>
+        <span class="sec-meta" id="exprMeta">Vel — · CC64 OFF</span>
+      </div>
+      <canvas id="exprCv"></canvas>
+      <div class="trk-list" id="trackList"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="themeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title" id="modalTitleEl">Theme Studio</span>
+      <button class="mini" id="closeThemeModal">✕</button>
+    </div>
+    <div id="modalDescEl" style="font-size:11.5px;color:var(--dim);"></div>
+    <div class="token-grid" id="tokenGrid"></div>
+    <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+      <div id="bgTitleEl" style="font-size:11.5px;font-weight:600;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+        <input type="file" id="bgImgFile" accept="image/*" hidden />
+        <button id="uploadBgImgBtn">Upload…</button>
+        <input type="text" id="bgImgUrl" style="flex:1;min-width:160px;padding:4px 8px;font-size:11px;font-family:var(--mono);background:var(--surface-solid);color:var(--ink);border:1px solid var(--line-strong);border-radius:3px;" />
+        <select id="bgImgSize" class="theme-select">
+          <option value="cover">Cover</option>
+          <option value="contain">Contain</option>
+          <option value="auto">Repeat</option>
+        </select>
+        <label style="font-size:11px;display:inline-flex;align-items:center;gap:4px;">
+          <span id="bgOpacityLbl">Opacity</span>
+          <input type="range" id="bgImgOpacity" min="0" max="100" value="35" style="width:68px;" />
+        </label>
+        <label style="font-size:11px;display:inline-flex;align-items:center;gap:4px;">
+          <span id="surfOpacityLbl">Card Alpha</span>
+          <input type="range" id="surfaceOpacity" min="20" max="100" value="84" style="width:68px;" />
+        </label>
+        <button id="bgClearBtn">Clear</button>
+      </div>
+    </div>
+    <textarea id="themeJsonBox" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <input type="file" id="importThemeFile" accept=".json,.theme.json" hidden />
+      <button id="importThemeFileBtn">Import .json</button>
+      <button id="importThemeJsonBtn">Apply JSON</button>
+      <button id="downloadThemeBtn">Download .theme.json</button>
+      <button id="saveCustomThemeBtn" class="primary">Save Custom</button>
+    </div>
+  </div>
+</div>
+
+<div class="drop-mask" id="dropMask">Drop .mid / .midi file to load</div>
+<div class="toast" id="toastBox"></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

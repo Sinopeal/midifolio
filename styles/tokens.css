@@ -1,0 +1,26 @@
+:root {
+  --paper: #f3f2ee;
+  --surface: rgba(250, 249, 245, 0.84);
+  --surface-solid: #faf9f5;
+  --ink: #1a1d21;
+  --ink-soft: #4e555e;
+  --dim: #7b828c;
+  --faint: #b4b9c0;
+  --line: rgba(26, 29, 33, 0.13);
+  --line-strong: rgba(26, 29, 33, 0.28);
+  --accent: #3b4d63;
+  --accent-light: rgba(59, 77, 99, 0.14);
+  --accent-mid: #5c718a;
+  --grid-line: rgba(26, 29, 33, 0.032);
+  --bp-stroke: rgba(26, 29, 33, 0.065);
+  --bp-text: rgba(26, 29, 33, 0.28);
+  --key-white: #fcfbf7;
+  --key-white-border: rgba(26, 29, 33, 0.22);
+  --key-black: #1a1d21;
+  --key-on-w: #8da2b8;
+  --key-on-b: #3b4d63;
+  --warn: #b83a3a;
+  --serif: "Playfair Display", "Georgia", "Times New Roman", "Songti SC", "SimSun", serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+  --sans: "Inter", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Segoe UI", system-ui, sans-serif;
+}
